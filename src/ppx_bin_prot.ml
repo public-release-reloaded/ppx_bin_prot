@@ -450,7 +450,7 @@ let aliases_of_tds tds ~function_name ~function_type_name ~portable =
   (* So that ~localize doesn't double the size of the generated code, we define the non
      @local function as an alias to the @local function. This only works for ground types,
      as [(buf -> pos:pos -> 'a -> pos) -> buf -> pos:pos -> 'a list -> pos] is a type that
-     is neither stronger nor weaker than the same type with local_ on the 'a and 'a list.
+     is neither stronger nor weaker than the same type with on the 'a and 'a list.
      If the compiler supports polymorphism over locality one day, we may be able to only
      generate one version of the code, the local version. *)
   if List.for_all tds ~f:(fun td -> List.is_empty td.ptype_params)
@@ -543,7 +543,7 @@ module Generate_bin_size = struct
       List.map args ~f:(fun ty ->
         match bin_size_type full_type_name ty.ptyp_loc ty ~locality with
         | `Fun e -> e
-        | `Match cases -> pexp_function ~loc:{ ty.ptyp_loc with loc_ghost = true } cases)
+        | `Match cases -> pexp_function_cases ~loc:{ ty.ptyp_loc with loc_ghost = true } cases)
     in
     mk_abst_call ~loc id sizers ~locality
 
@@ -823,7 +823,7 @@ module Generate_bin_size = struct
     | `Fun fun_expr when don't_expand -> fun_expr
     | `Fun fun_expr ->
       alias_or_fun fun_expr [%expr fun v -> [%e eapply ~loc fun_expr [ [%expr v] ]]]
-    | `Match matchings -> pexp_function ~loc matchings
+    | `Match matchings -> pexp_function_cases ~loc matchings
   ;;
 
   let sizer_body_of_td ~path td ~locality =
@@ -940,7 +940,7 @@ module Generate_bin_write = struct
         match bin_write_type full_type_name ty.ptyp_loc ty ~locality ~portable with
         | `Fun e -> e
         | `Match cases ->
-          [%expr fun buf ~pos -> [%e pexp_function ~loc:ty.ptyp_loc cases]])
+          [%expr fun buf ~pos -> [%e pexp_function_cases ~loc:ty.ptyp_loc cases]])
     in
     mk_abst_call ~loc id writers ~locality
 
@@ -1252,7 +1252,7 @@ module Generate_bin_write = struct
       alias_or_fun
         fun_expr
         [%expr fun buf ~pos v -> [%e mk_buf_pos_call fun_expr ~loc [%expr v]]]
-    | `Match matchings -> [%expr fun buf ~pos -> [%e pexp_function ~loc matchings]]
+    | `Match matchings -> [%expr fun buf ~pos -> [%e pexp_function_cases ~loc matchings]]
   ;;
 
   let writer_type_class_record ~loc ~size ~write =
